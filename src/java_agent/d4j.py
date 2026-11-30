@@ -7,6 +7,10 @@ from dataclasses import dataclass, field
 
 from java_agent.sandbox.base import ExecResult, Sandbox
 
+
+class DeprecatedBugError(RuntimeError):
+    """Raised when Defects4J marks a bug as deprecated."""
+
 _FAILING_HEADER = re.compile(r"^failing tests:\s*(\d+)?", re.IGNORECASE)
 
 

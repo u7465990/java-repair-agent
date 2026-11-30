@@ -15,6 +15,7 @@ from rich.table import Table
 
 from java_agent import __version__
 from java_agent.agent.orchestrator import run_repair
+from java_agent.d4j import DeprecatedBugError
 from java_agent.eval.runner import Case, run_baseline
 from java_agent.sandbox.docker import DockerSandbox
 
@@ -174,6 +175,9 @@ def run(
                 max_steps=max_steps,
                 trace_dir=case_dir,
             )
+    except DeprecatedBugError as exc:
+        console.print(f"[yellow]{exc}[/yellow]")
+        raise typer.Exit(code=2) from exc
     except Exception as exc:  # noqa: BLE001 - surface a readable message in the CLI
         console.print(f"[red]{exc}[/red]")
         raise typer.Exit(code=1) from exc

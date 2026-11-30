@@ -73,7 +73,9 @@ def main() -> int:
             (out / f"{slug}-Lang-{bug}.log").write_text(log, encoding="utf-8")
 
             input_tokens, output_tokens, minutes = read_usage(log, report)
-            if result.returncode != 0 or any(marker in log for marker in ERROR_MARKERS):
+            if "deprecated" in log.lower():
+                status = "deprecated"
+            elif result.returncode != 0 or any(marker in log for marker in ERROR_MARKERS):
                 status = "error"
             elif "fixed in" in log and "not fixed" not in log:
                 status = "fixed"

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from java_agent.d4j import D4J, TestReport
+from java_agent.d4j import D4J, DeprecatedBugError, TestReport
 from java_agent.sandbox.base import Sandbox
 
 
@@ -40,6 +40,10 @@ def run_baseline(case: Case, sandbox: Sandbox, dest: str) -> CaseResult:
     d4j = D4J(sandbox)
     checkout = d4j.checkout(case.project, case.bug, dest)
     if not checkout.ok:
+        if "deprecated" in checkout.output.lower():
+            raise DeprecatedBugError(
+                f"{case.key} is deprecated in Defects4J; choose an active bug id"
+            )
         raise RuntimeError(f"checkout failed for {case.key}: {checkout.output[-2000:]}")
     compile_result = d4j.compile(dest)
     report = d4j.test(dest)
