@@ -15,7 +15,10 @@
 | Capability | tool registry, skills loader, MCP client, subagents | partly |
 | Execution | Docker sandbox, command policy, git worktree | yes |
 
-## Runtime graph (target)
+## Runtime graph
+
+Implemented in `src/java_agent/graph.py`: SQLite checkpoints, `--resume`, and a conditional
+retry edge. Approval interrupts are still planned.
 
 ```text
 START -> prepare -> agent -> verify -> deliver -> END
@@ -80,3 +83,17 @@ A patch is accepted only if:
 Defects4J cases are described as `Case(project, bug)`. `run_baseline` records the failing
 set; after the agent runs, the same commands are re-executed and compared. Reports include
 resolve rate, cost, verify attempts and regression rate.
+
+## Implementation status
+
+| Component | Status |
+|---|---|
+| Sandbox (local + Docker), D4J adapter | implemented |
+| ReAct agent, 11 tools | implemented |
+| Independent verify + diff audit + failure kinds | implemented |
+| Skills loader and 3 skills | implemented |
+| Durable graph (SQLite checkpoints, `--resume`) | implemented |
+| Approval interrupts | planned |
+| MCP client/server | planned |
+| FastAPI service | planned |
+| Multi-project evaluation | planned (Lang only) |
