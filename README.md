@@ -8,7 +8,7 @@
 An autonomous Java bug-fixing agent. The model decides what to read, search, change and test;
 a deterministic verification gate decides whether the bug is actually fixed.
 
-**Status: v0.6.** End-to-end repair works: `Lang-1` fixed by `qwen-plus` in 2 attempts
+**Status: v0.7.** End-to-end repair works: `Lang-1` fixed by `qwen-plus` in 2 attempts
 inside CI, with independent verification, diff audit and failure-specific retry prompts.
 Skills, a durable lifecycle graph (SQLite checkpoints, `--resume`) and approval interrupts
 for destructive commands are implemented. MCP is planned (see [roadmap](#roadmap)).
@@ -145,6 +145,26 @@ building the sandbox image.
 the `bench-matrix` workflow does the same in CI. Model selection and account
 requirements are documented in [docs/models.md](docs/models.md).
 
+## MCP server
+
+`java-agent mcp` starts a stdio MCP server for a local repository. It exposes
+`read_file`, `list_files`, `search_code`, `git_diff` and `run_tests` (Maven/Gradle),
+so an IDE or another agent can reuse the same tools.
+
+```json
+{
+  "mcpServers": {
+    "java-agent": {
+      "command": "uv",
+      "args": ["run", "java-agent", "mcp"],
+      "env": { "JAVA_AGENT_MCP_ROOT": "/absolute/path/to/repo" }
+    }
+  }
+}
+```
+
+The MCP **client** (consuming external servers such as GitHub or Jira) is still planned.
+
 ## Layout
 
 | Path | Purpose |
@@ -155,6 +175,7 @@ requirements are documented in [docs/models.md](docs/models.md).
 | `src/java_agent/skills.py` | `SKILL.md` discovery and `load_skill` |
 | `skills/java-repair/SKILL.md` | Built-in repair workflow and anti-patterns |
 | `src/java_agent/graph.py` | Durable lifecycle graph and checkpointing |
+| `src/java_agent/mcp_server.py` | Stdio MCP server for editor integration |
 | `src/java_agent/cli.py` | `java-agent` commands |
 | `docker/Dockerfile.d4j` | Sandbox image with Defects4J |
 | `docker/Dockerfile.app` | Self-contained release image |
@@ -177,7 +198,8 @@ requirements are documented in [docs/models.md](docs/models.md).
 - [x] Token/cost accounting and per-run `report.md`
 - [x] Durable lifecycle graph (SQLite checkpointer, `--resume`)
 - [x] Approval interrupts for destructive commands
-- [ ] MCP client/server
+- [x] MCP server (stdio: read/search/diff/run_tests)
+- [ ] MCP client (consume external servers)
 - [ ] Evaluation over 10-20 bugs (currently 5)
 - [ ] Multi-project support (currently Lang only)
 

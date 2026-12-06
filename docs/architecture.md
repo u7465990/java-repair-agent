@@ -94,6 +94,7 @@ resolve rate, cost, verify attempts and regression rate.
 | Skills loader and 3 skills | implemented |
 | Durable graph (SQLite checkpoints, `--resume`) | implemented |
 | Approval interrupts | implemented |
-| MCP client/server | planned |
+| MCP server (stdio) | implemented |
+| MCP client (external servers) | planned |
 | FastAPI service | planned |
 | Multi-project evaluation | planned (Lang only) |

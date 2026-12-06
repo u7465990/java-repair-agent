@@ -327,3 +327,11 @@ def resume(
         console.print(f"patch: {case_dir / 'patch.diff'}")
 
 
+@app.command()
+def mcp() -> None:
+    """Start the MCP server over stdio (Cursor / Claude Code)."""
+    from java_agent.mcp_server import main as serve
+
+    serve()
+
+
