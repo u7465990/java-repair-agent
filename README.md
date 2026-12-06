@@ -8,16 +8,17 @@
 An autonomous Java bug-fixing agent. The model decides what to read, search, change and test;
 a deterministic verification gate decides whether the bug is actually fixed.
 
-**Status: v0.3.** First end-to-end repair: `Lang-1` fixed by `qwen-plus` in 2 attempts
-inside CI, trigger test passing with no new failures. Durable lifecycle graph, skills and MCP
-are next (see [roadmap](#roadmap)).
+**Status: v0.4.** End-to-end repair works: `Lang-1` fixed by `qwen-plus` in 2 attempts
+inside CI, with independent verification, diff audit and failure-specific retry prompts.
+Skills are implemented; durable execution and MCP are still planned (see [roadmap](#roadmap)).
+Evaluation currently covers 5 Lang bugs.
 
 ## Why it looks like this
 
 - **Free agent, deterministic gate.** One ReAct agent calls tools freely; only `prepare`,
   `verify` and `deliver` are fixed.
-- **Tools, skills, MCP.** 15+ tools (files, shell, JDT symbols, tests, git), on-demand
-  `SKILL.md` knowledge, and bidirectional MCP integration.
+- **Tools + skills.** 11 tools (files, shell, tests, git, `load_skill`) and on-demand
+  `SKILL.md` knowledge. MCP client/server is planned, not implemented.
 - **Sandboxed execution.** Every command runs in Docker with a mounted worktree and no network.
 - **Evaluation first.** Defects4J provides the oracle: trigger tests (F2P) plus regression
   tests (P2P). The agent never sees the fix commit.
@@ -26,7 +27,7 @@ are next (see [roadmap](#roadmap)).
 flowchart LR
   A[Agent: ReAct] --> T[Tools]
   A --> S[Skills]
-  A --> M[MCP]
+  A -. planned .-> M[MCP]
   T --> B[Docker sandbox]
   B --> R[(repo worktree)]
   V[verify: rebuild + retest] --> D[deliver: patch + report]
@@ -118,8 +119,21 @@ bit-length check and passed. Only production source was modified.
 Smaller `qwen-flash` did not localise the bug (it spent its budget exploring); `qwen-plus`
 was the smallest model that worked.
 
-Run it yourself with the `agent-run` workflow (`workflow_dispatch`, model
-`openai:qwen-plus`), or locally after building the sandbox image.
+Run it yourself with the `agent-run` or `dev-smoke` workflow (`workflow_dispatch`;
+`agent-run` is disabled by default to avoid accidental spend), or locally after
+building the sandbox image.
+
+## Current limitations
+
+- **One project only.** The sandbox image preloads commons-lang revisions for Lang 1, 3, 4, 5, 6.
+  Math/Chart/Time are not wired yet.
+- **Five bugs.** The 3/5 fix rate is a smoke signal, not a benchmark; the sample is too small
+  for a confidence interval.
+- **No durable execution.** A crash loses the run; there is no `--resume` and no approval
+  interrupt yet.
+- **No MCP.** The optional dependencies are declared, but no client or server code exists.
+- **Model dependence.** qwen-plus fixes 3/5, free models 2/5; weaker models rarely localise
+  the harder semantic bugs.
 
 ## Benchmarking models
 
@@ -152,10 +166,14 @@ requirements are documented in [docs/models.md](docs/models.md).
 - [x] LangGraph ReAct agent with tool calling
 - [x] Tools: read / write / edit / search / bash / run_tests / git_diff
 - [x] Independent verification against the baseline failure set
+- [x] Diff audit: only `src/main`, no tests/build files, size limits
+- [x] Failure classification and failure-specific retry prompts
+- [x] SKILL.md loader + 3 built-in skills
+- [x] Token/cost accounting and per-run `report.md`
 - [ ] Durable lifecycle graph (checkpointer, interrupts)
-- [ ] SKILL.md loader + built-in skills
 - [ ] MCP client/server
-- [ ] Evaluation report over 10-20 bugs
+- [ ] Evaluation over 10-20 bugs (currently 5)
+- [ ] Multi-project support (currently Lang only)
 
 ## Safety
 
