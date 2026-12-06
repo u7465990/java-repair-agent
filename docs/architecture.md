@@ -17,8 +17,8 @@
 
 ## Runtime graph
 
-Implemented in `src/java_agent/graph.py`: SQLite checkpoints, `--resume`, and a conditional
-retry edge. Approval interrupts are still planned.
+Implemented in `src/java_agent/graph.py`: SQLite checkpoints, `--resume`, a conditional
+retry edge, and `interrupt()` gating for destructive shell commands.
 
 ```text
 START -> prepare -> agent -> verify -> deliver -> END
@@ -93,7 +93,7 @@ resolve rate, cost, verify attempts and regression rate.
 | Independent verify + diff audit + failure kinds | implemented |
 | Skills loader and 3 skills | implemented |
 | Durable graph (SQLite checkpoints, `--resume`) | implemented |
-| Approval interrupts | planned |
+| Approval interrupts | implemented |
 | MCP client/server | planned |
 | FastAPI service | planned |
 | Multi-project evaluation | planned (Lang only) |

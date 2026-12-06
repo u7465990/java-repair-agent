@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import os
 import posixpath
 import shlex
 from dataclasses import dataclass
@@ -11,6 +12,22 @@ from langchain_core.tools import BaseTool, tool
 
 from java_agent.d4j import parse_failing_tests
 from java_agent.sandbox.base import Sandbox
+
+DANGEROUS_COMMANDS = (
+    "git push",
+    "rm -rf",
+    "sudo ",
+    "chmod 777",
+    "mkfs",
+    "shutdown",
+    "reboot",
+)
+
+
+def requires_approval(command: str) -> bool:
+    """True for commands that can destroy data or publish code."""
+    lowered = command.lower()
+    return any(pattern in lowered for pattern in DANGEROUS_COMMANDS)
 
 
 @dataclass(frozen=True)
@@ -129,6 +146,12 @@ def build_tools(ctx: ToolContext) -> list[BaseTool]:
     @tool
     def bash(command: str, timeout_seconds: int = 300) -> str:
         """Run a shell command inside the workspace (cwd is the repo root)."""
+        if requires_approval(command) and os.getenv("JAVA_AGENT_APPROVALS", "1") != "0":
+            from langgraph.types import interrupt
+
+            decision = interrupt({"question": "approve this command?", "command": command})
+            if str(decision).lower() not in {"approve", "approved", "yes", "true"}:
+                return "ERROR: rejected by human approval"
         return _run(ctx, ["bash", "-lc", command], timeout=timeout_seconds)
 
     @tool

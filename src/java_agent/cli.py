@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import typer
+from langgraph.types import Command
 from rich.console import Console
 from rich.table import Table
 
@@ -185,6 +186,15 @@ def run(
                 {"project": project, "bug": bug},
                 {"configurable": {"thread_id": thread}},
             )
+            pending = state.get("__interrupt__") or []
+            if pending:
+                for item in pending:
+                    console.print(f"[yellow]approval required: {item.value}[/yellow]")
+                console.print(
+                    f"resume with: java-agent resume -p {project} -b {bug} "
+                    f"--model {model} --approve"
+                )
+                raise typer.Exit(code=3)
             last = state.get("last") or {}
             usage = state.get("usage") or {}
             outcome = SimpleNamespace(
@@ -199,6 +209,8 @@ def run(
                 duration_s=float(state.get("duration_s", 0.0)),
                 last=_report_from_dict(last) if last else None,
             )
+    except typer.Exit:
+        raise
     except DeprecatedBugError as exc:
         console.print(f"[yellow]{exc}[/yellow]")
         raise typer.Exit(code=2) from exc
@@ -255,6 +267,9 @@ def resume(
     workdir: Annotated[Path, typer.Option("--workdir")] = DEFAULT_WORKDIR,
     image: Annotated[str, typer.Option("--image")] = DEFAULT_IMAGE,
     thread_id: Annotated[str, typer.Option("--thread-id")] = "",
+    approve: Annotated[
+        bool, typer.Option("--approve", help="Approve the pending command.")
+    ] = False,
 ) -> None:
     """Resume a run from its SQLite checkpoint after a crash."""
     if not model:
@@ -289,10 +304,18 @@ def resume(
                 trace_dir=case_dir,
                 checkpointer=make_checkpointer(checkpoint),
             )
-            state = graph.invoke(None, {"configurable": {"thread_id": thread}})
+            payload = Command(resume="approve") if approve else None
+            state = graph.invoke(payload, {"configurable": {"thread_id": thread}})
     except Exception as exc:  # noqa: BLE001
         console.print(f"[red]{exc}[/red]")
         raise typer.Exit(code=1) from exc
+
+    pending = state.get("__interrupt__") or []
+    if pending:
+        for item in pending:
+            console.print(f"[yellow]approval required: {item.value}[/yellow]")
+        console.print("re-run with --approve to allow the command")
+        raise typer.Exit(code=3)
 
     status = state.get("status", "unknown")
     console.print(f"status: {status} (thread {thread})")
