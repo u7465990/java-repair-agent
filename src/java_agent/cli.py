@@ -7,6 +7,7 @@ import platform
 import shutil
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Annotated
 
 import typer
@@ -14,10 +15,11 @@ from rich.console import Console
 from rich.table import Table
 
 from java_agent import __version__
-from java_agent.agent.orchestrator import run_repair
 from java_agent.d4j import DeprecatedBugError
 from java_agent.eval.runner import Case, run_baseline
+from java_agent.graph import _report_from_dict, build_repair_graph, make_checkpointer
 from java_agent.sandbox.docker import DockerSandbox
+from java_agent.usage import Usage
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="Java repair agent CLI.")
 d4j_app = typer.Typer(no_args_is_help=True, help="Defects4J commands.")
@@ -148,6 +150,7 @@ def run(
     max_steps: Annotated[int, typer.Option("--max-steps", help="Tool calls per attempt.")] = 40,
     workdir: Annotated[Path, typer.Option("--workdir", help="Host directory.")] = DEFAULT_WORKDIR,
     image: Annotated[str, typer.Option("--image", help="Sandbox image.")] = DEFAULT_IMAGE,
+    thread_id: Annotated[str, typer.Option("--thread-id", help="Checkpoint thread id.")] = "",
 ) -> None:
     """Let the agent fix one bug, then verify the result independently."""
     if not model:
@@ -164,16 +167,37 @@ def run(
         host_dir=case_dir,
         name=f"java-agent-{project}-{bug}".lower(),
     )
+    thread = thread_id or f"{project}-{bug}"
     try:
         with sandbox:
             chat = _load_model(model)
-            outcome = run_repair(
+            graph = build_repair_graph(
                 sandbox,
-                Case(project, bug),
                 chat,
+                case=Case(project, bug),
                 max_attempts=attempts,
                 max_steps=max_steps,
+                token_budget=int(os.getenv("JAVA_AGENT_TOKEN_BUDGET", "0")),
                 trace_dir=case_dir,
+                checkpointer=make_checkpointer(case_dir / "checkpoints.sqlite"),
+            )
+            state = graph.invoke(
+                {"project": project, "bug": bug},
+                {"configurable": {"thread_id": thread}},
+            )
+            last = state.get("last") or {}
+            usage = state.get("usage") or {}
+            outcome = SimpleNamespace(
+                fixed=bool(state.get("fixed")),
+                attempts=int(state.get("attempt", 0)),
+                patch=state.get("patch", ""),
+                usage=Usage(
+                    calls=int(usage.get("calls", 0)),
+                    input_tokens=int(usage.get("input_tokens", 0)),
+                    output_tokens=int(usage.get("output_tokens", 0)),
+                ),
+                duration_s=float(state.get("duration_s", 0.0)),
+                last=_report_from_dict(last) if last else None,
             )
     except DeprecatedBugError as exc:
         console.print(f"[yellow]{exc}[/yellow]")
@@ -217,4 +241,66 @@ def run(
         f"| {minutes:.1f} min | cost {cost:.4f} USD"
     )
     console.print(f"patch: {case_dir / 'patch.diff'}")
+
+@app.command()
+def resume(
+    project: Annotated[str, typer.Option("--project", "-p")] = "Lang",
+    bug: Annotated[int, typer.Option("--bug", "-b")] = 1,
+    model: Annotated[
+        str,
+        typer.Option("--model", envvar="JAVA_AGENT_MODEL", help="LangChain model spec."),
+    ] = "",
+    attempts: Annotated[int, typer.Option("--attempts")] = 3,
+    max_steps: Annotated[int, typer.Option("--max-steps")] = 40,
+    workdir: Annotated[Path, typer.Option("--workdir")] = DEFAULT_WORKDIR,
+    image: Annotated[str, typer.Option("--image")] = DEFAULT_IMAGE,
+    thread_id: Annotated[str, typer.Option("--thread-id")] = "",
+) -> None:
+    """Resume a run from its SQLite checkpoint after a crash."""
+    if not model:
+        console.print("[red]--model is required[/red] (or set JAVA_AGENT_MODEL).")
+        raise typer.Exit(code=1)
+    if not _docker_ready():
+        console.print("[red]Docker is not available.[/red]")
+        raise typer.Exit(code=1)
+
+    case_dir = (workdir / f"{project}-{bug}").resolve()
+    checkpoint = case_dir / "checkpoints.sqlite"
+    if not checkpoint.exists():
+        console.print(f"[red]no checkpoint at {checkpoint}[/red]")
+        raise typer.Exit(code=1)
+
+    thread = thread_id or f"{project}-{bug}"
+    sandbox = DockerSandbox(
+        image=image,
+        host_dir=case_dir,
+        name=f"java-agent-{project}-{bug}".lower(),
+    )
+    try:
+        with sandbox:
+            chat = _load_model(model)
+            graph = build_repair_graph(
+                sandbox,
+                chat,
+                case=Case(project, bug),
+                max_attempts=attempts,
+                max_steps=max_steps,
+                token_budget=int(os.getenv("JAVA_AGENT_TOKEN_BUDGET", "0")),
+                trace_dir=case_dir,
+                checkpointer=make_checkpointer(checkpoint),
+            )
+            state = graph.invoke(None, {"configurable": {"thread_id": thread}})
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    status = state.get("status", "unknown")
+    console.print(f"status: {status} (thread {thread})")
+    last = state.get("last") or {}
+    if last:
+        console.print(f"kind: {last.get('kind')}")
+    if state.get("patch"):
+        (case_dir / "patch.diff").write_text(state["patch"], encoding="utf-8")
+        console.print(f"patch: {case_dir / 'patch.diff'}")
+
 

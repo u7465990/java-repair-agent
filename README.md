@@ -8,10 +8,11 @@
 An autonomous Java bug-fixing agent. The model decides what to read, search, change and test;
 a deterministic verification gate decides whether the bug is actually fixed.
 
-**Status: v0.4.** End-to-end repair works: `Lang-1` fixed by `qwen-plus` in 2 attempts
+**Status: v0.5.** End-to-end repair works: `Lang-1` fixed by `qwen-plus` in 2 attempts
 inside CI, with independent verification, diff audit and failure-specific retry prompts.
-Skills are implemented; durable execution and MCP are still planned (see [roadmap](#roadmap)).
-Evaluation currently covers 5 Lang bugs.
+Skills and a durable lifecycle graph (SQLite checkpoints, `--resume`) are implemented.
+MCP and approval interrupts are planned (see [roadmap](#roadmap)). Evaluation currently
+covers 5 Lang bugs.
 
 ## Why it looks like this
 
@@ -95,6 +96,8 @@ uv run java-agent run -p Lang -b 1
 
 The agent gets read/search/edit/bash/test tools, plus on-demand skills: only the
 skill index is in the prompt, the body is pulled with `load_skill` when needed.
+Each run checkpoints to `work/Lang-1/checkpoints.sqlite`; after a crash, resume with
+`uv run java-agent resume -p Lang -b 1 --model ...`.
 After every attempt an independent verification step rebuilds and retests the
 repository, compares failures against the baseline, and feeds the report back.
 Artifacts land in `work/Lang-1/`: `patch.diff`, `verify.log`, `baseline-test.log`.
@@ -150,6 +153,7 @@ requirements are documented in [docs/models.md](docs/models.md).
 | `src/java_agent/eval/` | Case definition and baseline runner |
 | `src/java_agent/skills.py` | `SKILL.md` discovery and `load_skill` |
 | `skills/java-repair/SKILL.md` | Built-in repair workflow and anti-patterns |
+| `src/java_agent/graph.py` | Durable lifecycle graph and checkpointing |
 | `src/java_agent/cli.py` | `java-agent` commands |
 | `docker/Dockerfile.d4j` | Sandbox image with Defects4J |
 | `docker/Dockerfile.app` | Self-contained release image |
@@ -170,7 +174,8 @@ requirements are documented in [docs/models.md](docs/models.md).
 - [x] Failure classification and failure-specific retry prompts
 - [x] SKILL.md loader + 3 built-in skills
 - [x] Token/cost accounting and per-run `report.md`
-- [ ] Durable lifecycle graph (checkpointer, interrupts)
+- [x] Durable lifecycle graph (SQLite checkpointer, `--resume`)
+- [ ] Approval interrupts for destructive commands
 - [ ] MCP client/server
 - [ ] Evaluation over 10-20 bugs (currently 5)
 - [ ] Multi-project support (currently Lang only)
