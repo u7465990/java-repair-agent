@@ -1,6 +1,7 @@
 # Self-contained agent image (for release / GHCR).
-# Requires d4j-runner:2.0 to exist locally or in a registry.
-FROM d4j-runner:2.0
+# Build with --build-arg BASE_IMAGE=<registry>/d4j-runner:2.0.
+ARG BASE_IMAGE=d4j-runner:2.0
+FROM $BASE_IMAGE
 
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./

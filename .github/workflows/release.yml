@@ -1,0 +1,47 @@
+name: release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push sandbox image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.d4j
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/java-repair-agent-d4j-runner:2.0
+          cache-from: type=gha,scope=d4j
+          cache-to: type=gha,mode=max,scope=d4j
+
+      - name: Build and push agent image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.app
+          push: true
+          build-args: |
+            BASE_IMAGE=ghcr.io/${{ github.repository_owner }}/java-repair-agent-d4j-runner:2.0
+          tags: ghcr.io/${{ github.repository_owner }}/java-repair-agent:0.1.0
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,mode=max,scope=app

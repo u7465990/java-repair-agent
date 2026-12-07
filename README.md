@@ -52,7 +52,14 @@ uv run ruff check .
 
 ## Run one Defects4J bug
 
-Build the sandbox image once (JDK 8 + 11, Perl, Defects4J, warm repositories):
+Either pull the sandbox image published by the `release` workflow:
+
+```bash
+docker pull ghcr.io/u7465990/java-repair-agent-d4j-runner:2.0
+docker tag ghcr.io/u7465990/java-repair-agent-d4j-runner:2.0 d4j-runner:2.0
+```
+
+or build it locally (JDK 8 + 11, Perl, Defects4J, warm repositories):
 
 ```bash
 docker build -f docker/Dockerfile.d4j -t d4j-runner:2.0 .
@@ -194,6 +201,7 @@ uv run java-agent mcp-tools
 | `docker/Dockerfile.app` | Self-contained release image |
 | `docs/architecture.md` | Design: graph, tools, skills, MCP, evaluation |
 | `docs/devlog.md` | Development log: decisions, D4J debugging, first repair |
+| `docs/demo.md` | Five-minute walkthrough: baseline, repair, resume, approval |
 | `scripts/collect_results.py` | Merge `report.md` / `summary.csv` into one table |
 | `tests/` | Unit tests (no Docker, no LLM) |
 
