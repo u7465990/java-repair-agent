@@ -14,6 +14,7 @@ from langchain_core.messages import HumanMessage
 from java_agent.agent.prompts import system_prompt, user_prompt
 from java_agent.agent.react import build_react_agent
 from java_agent.eval.runner import Case, run_baseline
+from java_agent.mcp_client import load_mcp_tools
 from java_agent.sandbox.base import Sandbox
 from java_agent.skills import SkillRegistry, build_skill_tools
 from java_agent.tools import ToolContext, build_tools
@@ -80,6 +81,7 @@ def run_repair(
         if item
     ]
     registry = SkillRegistry.discover(skill_roots)
+    mcp_tools = load_mcp_tools()
 
     history: list[VerifyReport] = []
     usage = Usage()
@@ -87,6 +89,7 @@ def run_repair(
     for attempt in range(1, max_attempts + 1):
         tools = build_tools(ToolContext(sandbox=sandbox, workdir=workdir))
         tools += build_skill_tools(registry)
+        tools += mcp_tools
         agent = build_react_agent(
             model,
             tools,

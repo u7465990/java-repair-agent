@@ -19,6 +19,7 @@ from java_agent.agent.react import build_react_agent
 from java_agent.audit import DiffAudit
 from java_agent.d4j import TestReport
 from java_agent.eval.runner import Case, CaseResult, run_baseline
+from java_agent.mcp_client import load_mcp_tools
 from java_agent.sandbox.base import Sandbox
 from java_agent.skills import SkillRegistry, build_skill_tools
 from java_agent.tools import ToolContext, build_tools
@@ -121,6 +122,7 @@ def build_repair_graph(
 ):
     """Compile the lifecycle graph. Pass a checkpointer to make it durable."""
     registry = SkillRegistry.discover(skill_roots or [Path("skills")])
+    mcp_tools = load_mcp_tools()
     checkpointer = checkpointer or InMemorySaver()
 
     def prepare(state: RepairState) -> dict:
@@ -142,6 +144,7 @@ def build_repair_graph(
 
         tools = build_tools(ToolContext(sandbox=sandbox, workdir=workdir))
         tools += build_skill_tools(registry)
+        tools += mcp_tools
         agent = build_react_agent(
             model,
             tools,

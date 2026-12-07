@@ -95,6 +95,6 @@ resolve rate, cost, verify attempts and regression rate.
 | Durable graph (SQLite checkpoints, `--resume`) | implemented |
 | Approval interrupts | implemented |
 | MCP server (stdio) | implemented |
-| MCP client (external servers) | planned |
+| MCP client (external servers) | implemented (config-driven) |
 | FastAPI service | planned |
 | Multi-project evaluation | planned (Lang only) |

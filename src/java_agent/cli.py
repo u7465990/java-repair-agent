@@ -327,6 +327,19 @@ def resume(
         console.print(f"patch: {case_dir / 'patch.diff'}")
 
 
+@app.command("mcp-tools")
+def mcp_tools() -> None:
+    """List tools loaded from configured MCP servers."""
+    from java_agent.mcp_client import load_mcp_tools
+
+    tools = load_mcp_tools(strict=True)
+    if not tools:
+        console.print("(no MCP servers configured; see config/mcp.example.yaml)")
+        return
+    for tool in tools:
+        console.print(f"- {tool.name}: {tool.description}")
+
+
 @app.command()
 def mcp() -> None:
     """Start the MCP server over stdio (Cursor / Claude Code)."""

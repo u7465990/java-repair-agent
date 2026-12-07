@@ -1,0 +1,15 @@
+# Copy to config/mcp.yaml and export the referenced variables.
+# The agent loads this file at startup; missing file means "no MCP tools".
+servers:
+  github:
+    transport: streamable_http
+    url: https://api.githubcopilot.com/mcp/
+    headers:
+      Authorization: Bearer $GITHUB_TOKEN
+    tools:
+      include: [get_issue, search_code]
+  jira:
+    transport: streamable_http
+    url: https://mcp.internal/jira
+    headers:
+      Authorization: Bearer $JIRA_TOKEN

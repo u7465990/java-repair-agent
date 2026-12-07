@@ -8,7 +8,7 @@
 An autonomous Java bug-fixing agent. The model decides what to read, search, change and test;
 a deterministic verification gate decides whether the bug is actually fixed.
 
-**Status: v0.7.** End-to-end repair works: `Lang-1` fixed by `qwen-plus` in 2 attempts
+**Status: v0.8.** End-to-end repair works: `Lang-1` fixed by `qwen-plus` in 2 attempts
 inside CI, with independent verification, diff audit and failure-specific retry prompts.
 Skills, a durable lifecycle graph (SQLite checkpoints, `--resume`) and approval interrupts
 for destructive commands are implemented. MCP is planned (see [roadmap](#roadmap)).
@@ -145,7 +145,9 @@ building the sandbox image.
 the `bench-matrix` workflow does the same in CI. Model selection and account
 requirements are documented in [docs/models.md](docs/models.md).
 
-## MCP server
+## MCP
+
+### Server
 
 `java-agent mcp` starts a stdio MCP server for a local repository. It exposes
 `read_file`, `list_files`, `search_code`, `git_diff` and `run_tests` (Maven/Gradle),
@@ -163,7 +165,18 @@ so an IDE or another agent can reuse the same tools.
 }
 ```
 
-The MCP **client** (consuming external servers such as GitHub or Jira) is still planned.
+### Client
+
+Copy `config/mcp.example.yaml` to `config/mcp.yaml`, export the referenced tokens, and the
+agent loads the listed tools as `mcp__<name>`:
+
+```bash
+cp config/mcp.example.yaml config/mcp.yaml
+export GITHUB_TOKEN=...
+uv run java-agent mcp-tools
+```
+
+`config/mcp.yaml` is gitignored. If the file is missing, the agent starts without MCP tools.
 
 ## Layout
 
@@ -199,7 +212,7 @@ The MCP **client** (consuming external servers such as GitHub or Jira) is still 
 - [x] Durable lifecycle graph (SQLite checkpointer, `--resume`)
 - [x] Approval interrupts for destructive commands
 - [x] MCP server (stdio: read/search/diff/run_tests)
-- [ ] MCP client (consume external servers)
+- [x] MCP client (config-driven, GitHub/Jira example)
 - [ ] Evaluation over 10-20 bugs (currently 5)
 - [ ] Multi-project support (currently Lang only)
 
