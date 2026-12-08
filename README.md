@@ -120,8 +120,10 @@ Artifacts land in `work/Lang-1/`: `patch.diff`, `verify.log`, `baseline-test.log
 | Lang-5 | fixed | 2 | 238,530 | 8.2 min |
 | Lang-6 | not fixed | 2 | 188,847 | 6.0 min |
 
-Fix rate **3/5** with qwen-plus. Free models reach **2/5**: qwen3.8-flash and
-kimi-k3 each fix Lang-4 and Lang-5 at roughly a tenth of the cost.
+Fix rate **3/5** with qwen-plus (2 attempts per bug). Free models reach **2/5**:
+qwen3.8-flash and kimi-k3 each fix Lang-4 and Lang-5 at roughly a tenth of the cost.
+A wider **10-bug, single-attempt** run with qwen3.7-plus fixes 1/10 (**10%**, 95% CI
+1.8–40.4%) — single-attempt numbers are not comparable to the 2-attempt setting.
 Full tables and observations: [docs/results.md](docs/results.md).
 
 The first attempt patched `NumberUtils.createNumber` with a try/catch fallback and failed
