@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -93,6 +94,31 @@ def collect_rows(paths: list[Path]) -> list[ResultRow]:
             for row in _parse_csv(path):
                 collected.setdefault((row.model, row.bug), row)
     return sorted(collected.values(), key=lambda r: (r.model, r.bug))
+
+
+def wilson_interval(successes: int, total: int, z: float = 1.96) -> tuple[float, float]:
+    """95% Wilson score interval for a binomial proportion."""
+    if total <= 0:
+        return (0.0, 0.0)
+    proportion = successes / total
+    denominator = 1 + z * z / total
+    centre = (proportion + z * z / (2 * total)) / denominator
+    margin = z * math.sqrt(
+        (proportion * (1 - proportion) + z * z / (4 * total)) / total
+    ) / denominator
+    return (max(0.0, centre - margin), min(1.0, centre + margin))
+
+
+def summarize(rows: list[ResultRow]) -> str:
+    total = len(rows)
+    fixed = sum(1 for row in rows if row.result == "fixed")
+    if total == 0:
+        return "n=0"
+    low, high = wilson_interval(fixed, total)
+    return (
+        f"n={total} fixed={fixed} fix_rate={fixed / total:.1%} "
+        f"95% CI [{low:.1%}, {high:.1%}]"
+    )
 
 
 def render_markdown(rows: list[ResultRow]) -> str:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from java_agent.reporting import collect_rows, render_markdown
+from java_agent.reporting import collect_rows, render_markdown, summarize
 
 
 def main() -> int:
@@ -17,6 +17,7 @@ def main() -> int:
     rows = collect_rows([Path(item) for item in args.paths])
     table = render_markdown(rows)
     print(table)
+    print(summarize(rows))
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(table, encoding="utf-8")
